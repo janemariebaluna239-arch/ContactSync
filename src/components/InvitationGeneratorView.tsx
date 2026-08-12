@@ -24,7 +24,7 @@ import {
   Inbox,
   MessageSquare
 } from 'lucide-react';
-import { Executive, DELCAEvent, InvitationCopy, AppStateStore, UserSession } from '../types';
+import { Executive, DELCAEvent, InvitationCopy, AppStateStore, UserSession, InboundEmailReply } from '../types';
 
 interface InvitationGeneratorViewProps {
   state: AppStateStore;
@@ -478,10 +478,14 @@ export default function InvitationGeneratorView({
 
             {/* Inbound Executive Reply Thread Box */}
             {(() => {
-              const matchingReplies = [
-                ...(activeInvitation.replies || []),
-                ...(state.inboundEmailReplies || []).filter(r => r.executiveId === selectedExecId || r.invitationId === activeInvitation.id)
-              ];
+              const replyMap = new Map<string, InboundEmailReply>();
+              (activeInvitation.replies || []).forEach(r => {
+                if (r) replyMap.set(r.id || `${r.receivedAt}-${r.subject}`, r);
+              });
+              (state.inboundEmailReplies || []).filter(r => r.executiveId === selectedExecId || r.invitationId === activeInvitation.id).forEach(r => {
+                if (r) replyMap.set(r.id || `${r.receivedAt}-${r.subject}`, r);
+              });
+              const matchingReplies = Array.from(replyMap.values());
 
               return (
                 <div className="p-5 rounded-2xl bg-navy-900/90 border border-emerald-500/30 space-y-3 font-mono text-xs">
@@ -528,7 +532,7 @@ export default function InvitationGeneratorView({
                   {matchingReplies.length > 0 ? (
                     <div className="space-y-3">
                       {matchingReplies.map((reply, idx) => (
-                        <div key={reply.id || idx} className="p-3.5 rounded-xl bg-navy-950 border border-emerald-500/20 space-y-2">
+                        <div key={reply.id ? `inv-reply-${reply.id}-${idx}` : `inv-reply-${idx}`} className="p-3.5 rounded-xl bg-navy-950 border border-emerald-500/20 space-y-2">
                           <div className="flex items-center justify-between text-slate-400 text-[11px]">
                             <span className="text-emerald-300 font-bold">From: {reply.senderName} &lt;{reply.senderEmail}&gt;</span>
                             <span>{new Date(reply.receivedAt).toLocaleString()}</span>

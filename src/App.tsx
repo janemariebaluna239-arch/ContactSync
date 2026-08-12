@@ -1697,7 +1697,7 @@ export function App() {
       const now = new Date().toISOString();
 
       const newReply: InboundEmailReply = {
-        id: `REP-${Date.now().toString(36).toUpperCase()}`,
+        id: `REP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
         invitationId: replyData.invitationId,
         executiveId: replyData.executiveId,
         senderEmail,
@@ -1709,7 +1709,12 @@ export function App() {
         hasAutoReplied: false
       };
 
-      const updatedReplies = [newReply, ...(prev.inboundEmailReplies || [])];
+      const replyMap = new Map<string, InboundEmailReply>();
+      replyMap.set(newReply.id, newReply);
+      (prev.inboundEmailReplies || []).forEach(r => {
+        if (r && r.id) replyMap.set(r.id, r);
+      });
+      const updatedReplies = Array.from(replyMap.values());
 
       // Update executive interaction history
       const updatedExecs = prev.executives.map(e => {

@@ -1570,10 +1570,14 @@ export default function EventManagementView({
                 const matchedExec = executives.find(e => e.id === mailItem.execId || e.fullName === mailItem.execName);
 
                 // Find any inbound replies for this executive / invitation
-                const allMatchingReplies = [
-                  ...(mailItem.invitationReplies || []),
-                  ...(inboundReplies || []).filter(r => r.executiveId === mailItem.execId || r.invitationId === mailItem.id)
-                ];
+                const replyMap = new Map<string, InboundEmailReply>();
+                (mailItem.invitationReplies || []).forEach(r => {
+                  if (r) replyMap.set(r.id || `${r.receivedAt}-${r.subject}`, r);
+                });
+                (inboundReplies || []).filter(r => r.executiveId === mailItem.execId || r.invitationId === mailItem.id).forEach(r => {
+                  if (r) replyMap.set(r.id || `${r.receivedAt}-${r.subject}`, r);
+                });
+                const allMatchingReplies = Array.from(replyMap.values());
 
                 return (
                   <div key={mailItem.id} className="p-5 rounded-2xl bg-navy-950/90 border border-white/10 space-y-4 hover:border-cyan-500/40 transition-all shadow-lg">
@@ -1640,7 +1644,7 @@ export default function EventManagementView({
                         </div>
 
                         {allMatchingReplies.map((reply, idx) => (
-                          <div key={reply.id || idx} className="p-3.5 rounded-lg bg-navy-950 border border-emerald-500/20 space-y-2 text-xs font-mono">
+                          <div key={reply.id ? `evt-reply-${reply.id}-${idx}` : `evt-reply-${idx}`} className="p-3.5 rounded-lg bg-navy-950 border border-emerald-500/20 space-y-2 text-xs font-mono">
                             <div className="flex items-center justify-between text-slate-400 text-[11px]">
                               <span className="text-emerald-300 font-bold">From: {reply.senderName} &lt;{reply.senderEmail}&gt;</span>
                               <span>{new Date(reply.receivedAt).toLocaleString()}</span>
